@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore routing congestion with a bilingual GCell lab.">
+<title>EDA 拥塞实验室</title>
+<script>
+try {
+  document.documentElement.dataset.theme = localStorage.getItem('eda-color-theme') === 'dark' ? 'dark' : 'light';
+} catch {}
+</script>
+<style>
+:root{color-scheme:light;--paper:#f2f5ee;--surface:#fbfdf8;--ink:#172d26;--muted:#50685d;--line:#ccd8cc;--forest:#112c25;--lime:#d7eea7;--hot:#f5ac79;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+button,input,select{font:inherit}
+button,select,input[type=range]{cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #3e9676;outline-offset:3px}
+a{color:inherit}
+header{border-bottom:1px solid var(--line);background:var(--surface)}
+.top{max-width:1420px;margin:auto;padding:15px clamp(18px,4vw,58px);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;gap:12px;align-items:center;font-weight:750}
+.mark{display:grid;grid-template-columns:repeat(2,6px);gap:3px;padding:7px;background:var(--forest);border-radius:5px}
+.mark i{width:6px;height:6px;background:var(--lime);border-radius:1px}
+.mark i:last-child{background:var(--hot)}
+.lang{display:flex;border:1px solid var(--line);padding:3px;border-radius:7px;gap:2px}
+.lang button{border:0;background:transparent;color:var(--ink);padding:5px 9px;border-radius:4px;font-size:.88rem}
+.lang button[aria-pressed=true]{background:var(--forest);color:white}
+.shell{max-width:1420px;margin:auto;padding:32px clamp(18px,4vw,58px) 56px;display:grid;grid-template-columns:minmax(159px,200px) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+.rail h2,.eyebrow{font:700 .81rem/1.5 var(--mono);color:var(--muted);letter-spacing:.05em;margin:0 0 10px}
+.rail button{display:flex;gap:10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;width:100%;min-height:46px;color:var(--ink);padding:7px 8px;font-size:.92rem}
+.rail button[aria-current=page]{background:#dfead8;box-shadow:inset 3px 0 #31775d;font-weight:750}
+.rail .num{font: .76rem var(--mono);color:var(--muted)}
+.heading,.board-top,.board-foot,.actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:clamp(2rem,4vw,3.1rem);line-height:1.1;letter-spacing:-.045em;margin:0}
+.chapter-intro{margin:15px 0 18px;border-left:4px solid #529172;padding:2px 0 2px 13px}
+.chapter-intro h2{font-size:1.06rem;margin:0}
+.intro{color:var(--muted);margin:3px 0 7px;max-width:76ch}
+.outcome{margin:0;max-width:76ch}
+.outcome strong{font-size:.89rem;color:#28664f;margin-inline-end:7px}
+.cta,.control{display:inline-block;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);text-decoration:none;font-size:.9rem;font-weight:650}
+.cta:hover,.control:hover{background:#e7f0e2}
+.workbench{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(180px,1fr);background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.board{background:var(--forest);color:#eff8ed;padding:clamp(13px,2.1vw,24px)}
+.board-top h2,.inspector h2{font-size:1.05rem;margin:0}
+.board-note{color:#cbe1d4;font: .78rem var(--mono)}
+.layer{display:flex;flex-wrap:wrap;gap:5px;margin:13px 0 9px}
+.layer button{font-size:.82rem;color:#eef8ee;border:1px solid #659180;background:transparent;border-radius:4px;padding:4px 8px}
+.layer button[aria-pressed=true]{background:var(--lime);color:#203222;border-color:var(--lime)}
+.map{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,clamp(69px,9vw,103px));gap:4px}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:7px;border:1px solid #689785;background:#254d41;color:#eef8ee;border-radius:4px;min-width:0}
+.tile small{font: .73rem var(--mono)}
+.tile strong{font:700 clamp(.95rem,2vw,1.42rem) var(--mono)}
+.tile[data-level=near]{background:#50775b}
+.tile[data-level=full]{background:#bed79e;color:#172b21}
+.tile[data-level=hot]{background:#f5ac79;color:#3c2619;border-color:#f5ac79}
+.tile[data-level=peak]{background:#e57d58;color:#311b12;border-color:#e57d58}
+.tile[aria-pressed=true]{outline:2px solid white;outline-offset:-4px}
+.pins{position:absolute;bottom:7px;right:6px;font:.71rem var(--mono)}
+.board-foot{margin-top:12px;font-size:.8rem;color:#d7e9db}
+.legend{display:inline-flex;align-items:center;gap:5px}
+.legend[hidden]{display:none}
+.legend i{width:10px;height:10px;border-radius:2px;background:var(--hot)}
+.inspector{padding:16px;min-width:0}
+.inspector label{display:block;font-size:.87rem;margin:10px 0 4px}
+.inspector input,.inspector select{width:100%;accent-color:#2f735a}
+.inspector select{padding:5px;border:1px solid var(--line);background:var(--surface);border-radius:5px;color:var(--ink)}
+.readouts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+.readouts div{border-top:1px solid var(--line);padding-top:6px}
+.readouts dt,.metrics dt{font-size:.82rem;color:var(--muted)}
+.readouts dd,.metrics dd{margin:0;font:700 1.12rem/1.4 var(--mono)}
+.detail{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere;margin:8px 0 0}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 20px;border-bottom:1px solid var(--line)}
+.metrics div{padding:7px 11px 11px;border-right:1px solid var(--line)}
+.metrics div:last-child{border:0}
+.practice{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:15px}
+.practice h2{margin:0;font-size:1.05rem}.practice p{margin:5px 0 0}
+.practice details{margin-top:9px}.practice summary{cursor:pointer;font-weight:650;color:#28664f}
+.actions{margin-top:12px}
+.guide,.study-panel{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:15px;margin:0 0 18px}
+.guide h2,.study-panel h2{font-size:1.08rem;margin:0}
+.guide-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(170px,1fr);gap:16px;align-items:start;margin-top:10px}
+.guide figure{margin:0}
+.guide img{width:100%;height:auto;aspect-ratio:900/365;display:block;background:#0e2924;border-radius:6px}
+.guide figcaption{color:var(--muted);font-size:.88rem;margin-top:7px}
+.guide-steps{margin:0;padding:0;list-style:none}
+.guide-steps li+li{margin-top:9px}
+.guide-steps strong{display:block;font-size:.83rem;color:#28664f}
+.guide-steps p{margin:1px 0 0;color:var(--muted);font-size:.92rem}
+.guide-footer{margin-top:11px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.guide-footer a{color:#28664f;font-size:.91rem}
+.study{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:start;gap:14px;margin-top:22px}
+.study-panel{margin:0}
+.study-panel p{margin:5px 0 9px;color:var(--muted);font-size:.9rem}
+.study-panel textarea,.study-panel input[type=search]{width:100%;padding:8px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--ink);font:inherit}
+.study-panel textarea{min-height:96px;resize:vertical}
+.study-panel progress{display:block;width:100%;height:10px;accent-color:#31775d;margin:6px 0}
+.record-list{padding:0;margin:9px 0 13px;list-style:none;font-size:.89rem}
+.record-list li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}
+.record-list button,.term-jump{border:0;background:transparent;color:#28664f;padding:3px;text-align:left;text-decoration:underline}
+.record-list span{color:var(--muted);text-align:right}
+.terms{margin:8px 0 0}
+.terms div{padding:8px 0;border-bottom:1px solid var(--line)}
+.terms dt{font-weight:700}
+.terms dd{margin:2px 0;font-size:.9rem;color:var(--muted)}
+.study-panel .actions{justify-content:flex-start}
+.followup{margin-top:26px;padding:clamp(14px,3vw,25px);background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.followup>h2{font-size:1.35rem;margin:0}
+.followup>p{max-width:76ch;color:var(--muted);margin:6px 0 14px}
+.followup h3{margin:0 0 5px;font-size:1rem}
+.followup .scenario{background:#e5efe0;border-radius:6px;padding:12px 14px;margin:0 0 15px}
+.scenario p{margin:4px 0 9px}
+.scenario select,.challenge select{border:1px solid var(--line);border-radius:5px;background:var(--surface);padding:5px;color:var(--ink)}
+.scenario label,.challenge label{font-weight:650;font-size:.9rem}
+.comparison{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 12px}
+.comparison article{padding:11px;background:var(--forest);color:#eef8ed;border-radius:6px}
+.comparison .metrics{border:0;margin:6px 0 0}
+.comparison .metrics div{border-color:#42665a;padding:5px 6px}
+.comparison .metrics dt{color:#d1e4d7;font-size:.76rem}
+.comparison .metrics dd{color:#f0f8ea}
+.challenge{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.challenge-result{margin:7px 0 0;color:#255741}
+.challenge-result:empty{display:none}
+.followup-path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:15px}
+.followup-path article{border-top:1px solid var(--line);padding-top:9px}
+.followup-path p{font-size:.89rem;color:var(--muted);margin:3px 0 0}
+@media(max-width:600px){.comparison,.followup-path{grid-template-columns:1fr}}
+.shortcuts{display:flex;flex-wrap:wrap;gap:5px 15px;margin-top:13px}
+.shortcuts a{color:#28664f;font-size:.87rem;text-underline-offset:3px}
+.beginner{position:sticky;top:8px;z-index:5;margin:0 0 16px;padding:10px 13px;background:#edf5de;border:1px solid #b4c7a0;border-radius:8px;box-shadow:0 4px 14px #172d2614}
+.beginner[hidden]{display:none}
+.beginner-top,.beginner-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.beginner h2{font-size:1rem;margin:0}
+.beginner h2 span{font:600 .8rem var(--mono);color:#486048;margin-left:7px}
+.beginner p{font-size:.92rem;margin:5px 0 9px}
+.beginner button{font:650 .85rem/1.3 system-ui,sans-serif;padding:6px 10px;border:1px solid #96ac84;border-radius:5px;background:transparent;color:#193b2e}
+.beginner .primary{background:#244f3b;color:white;border-color:#244f3b}
+.beginner .dismiss{border:0;padding:4px 6px;text-decoration:underline}
+.beginner-flow{display:flex;gap:4px;flex-wrap:wrap}
+.beginner-flow button[aria-current=step]{background:#d2e6ba;box-shadow:inset 0 -2px #40644b}
+.beginner-controls{display:flex;gap:4px}
+.tour-target{position:relative;outline:3px solid #b0762f;outline-offset:4px;scroll-margin-top:175px}
+.tour-flag{position:absolute;z-index:2;top:-13px;right:8px;border-radius:4px;background:#f4ce8a;color:#4a2e13;font:700 .76rem/1.2 system-ui,sans-serif;padding:4px 8px;pointer-events:none}
+.tour-flag::after{content:"";position:absolute;top:100%;right:9px;border:6px solid transparent;border-top-color:#f4ce8a}
+.workbench.tour-target{overflow:visible}
+.workbench.tour-target .board{border-radius:11px 0 0 11px}
+.rail button.tour-target{outline-offset:1px;padding-right:30px}
+.rail .tour-flag{top:50%;right:5px;transform:translateY(-50%);background:transparent;color:#815219;font-size:0;padding:0;width:17px;height:15px}
+.rail .tour-flag::after{top:2px;left:0;right:auto;border:6px solid transparent;border-left:0;border-right-color:#a16a33}
+.rail .tour-flag::before{content:"";position:absolute;top:7px;left:5px;width:11px;height:2px;background:#a16a33}
+@media(max-width:600px){
+  .beginner{top:5px;padding:8px 10px}
+  .beginner p{font-size:.84rem;line-height:1.4}
+  .beginner-flow{display:none}
+  .tour-target{scroll-margin-top:165px}
+  .workbench.tour-target .board{border-radius:11px 11px 0 0}
+}
+@media(max-width:700px){.guide-layout,.study{grid-template-columns:1fr}.guide aside{padding-top:2px}}
+@media(max-width:880px){.shell{grid-template-columns:1fr;gap:20px}.rail nav{display:flex;flex-wrap:wrap;gap:4px}.rail button{width:auto;border:1px solid var(--line);border-radius:4px;min-height:38px}.rail h2{margin-bottom:6px}}
+@media(max-width:600px){.workbench{grid-template-columns:1fr}.shell{padding-top:20px}.metrics div{padding-left:6px}.top{padding-inline:12px}.brand{font-size:.9rem}.lang button{padding-inline:6px}.pins{right:4px;bottom:5px}.tile{padding:5px}}
+/* Course cover and notebook surfaces */
+:root{--paper:#f4f0e7;--surface:#fbf8f0;--ink:#26332f;--muted:#52655d;--line:#d4d3c3;--forest:#1d3b33;--lime:#d5e7cb;--hot:#f0b279;--serif:Georgia,"Noto Serif CJK SC","Songti SC",SimSun,serif}
+.site-head{background:var(--paper)}
+.top{max-width:1600px;min-height:78px;gap:22px}
+.brand{font:600 clamp(1.12rem,2vw,1.48rem) var(--serif);text-decoration:none}
+.mark{background:transparent;padding:0;transform:rotate(-6deg);grid-template-columns:repeat(2,9px);gap:3px;border-radius:0}
+.mark i{width:9px;height:8px;background:#3b6258}
+.mark i:nth-child(2){background:#b39051}
+.mark i:nth-child(3){background:#819989;grid-column:span 2;width:21px;height:7px}
+.mark i:last-child{display:none}
+.top-links{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px clamp(10px,2vw,24px);margin-left:auto}
+.top-links a{font-size:.91rem;color:var(--muted);text-decoration:none}
+.top-links a:hover{text-decoration:underline;text-underline-offset:4px}
+.cover{max-width:1600px;margin:auto;padding:clamp(42px,7vw,112px) clamp(18px,4vw,58px) 0}
+.cover-inner{display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:clamp(28px,5vw,82px)}
+.cover-kicker{font:.83rem/1.5 var(--mono);letter-spacing:.12em;color:#315e54;margin:0 0 14px}
+.cover h1{font:500 clamp(2.65rem,5.3vw,5.1rem)/1.13 var(--serif);letter-spacing:-.055em;margin:0}
+.cover h1 span{display:block}
+.cover h1 span:last-child{color:#365f55}
+.cover-lead{margin:21px 0 24px;padding-top:16px;border-top:1px solid #bda774;max-width:57ch;color:var(--muted);font-size:clamp(1rem,1.25vw,1.13rem)}
+.cover-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.cover-actions button,.cover-actions a{padding:10px 15px;font-weight:650}
+.cover-actions .solid{background:#365d51;border-color:#365d51;color:#fff}
+.cover-actions .solid:hover{background:#274a41}
+.cover-figure{margin:0;min-width:0}
+.cover-figure header{background:transparent;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 10px;border:0;margin-bottom:6px}
+.cover-figure header h2{font-size:.97rem;margin:0}
+.cover-toggle{display:flex;gap:4px;flex-wrap:wrap}
+.cover-toggle button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:3px;padding:4px 7px;font-size:.8rem}
+.cover-toggle button[aria-pressed=true]{background:#dfebda;border-color:#7d9a88}
+.cover-paper{padding:clamp(11px,3vw,34px) clamp(9px,2vw,29px);border-block:1px solid var(--line);background-image:linear-gradient(#8d9d8326 1px,transparent 1px),linear-gradient(90deg,#8d9d8326 1px,transparent 1px);background-size:22px 22px}
+.cover-grid{border:1px dashed #778879;padding:4px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;aspect-ratio:1.5}
+.cover-tile{display:flex;flex-direction:column;justify-content:space-between;min-width:0;padding:6px;border:1px solid #758573;background:#e5ebdf;color:#234136;line-height:1.1}
+.cover-tile[data-tone=warm]{border-color:#a57855;background:#bf8e65;color:#211b13}
+.cover-tile[data-tone=peak]{border-color:#9c5f54;background:#ad6a59;color:#fff9f0}
+.cover-tile small{font:.69rem var(--mono)}
+.cover-tile strong{font:600 clamp(.9rem,1.8vw,1.45rem) var(--serif)}
+.cover-tile b{font:.73rem var(--mono);min-height:1.05em}
+.cover-figure figcaption{margin-top:10px;font-size:.85rem;color:var(--muted)}
+.cover-footer{display:flex;justify-content:space-between;gap:10px 24px;flex-wrap:wrap;margin-top:clamp(24px,5vw,65px);padding:14px 0;border-block:1px solid var(--line);font-size:.86rem;color:var(--muted)}
+.shell{max-width:1600px;padding-top:clamp(28px,5vw,64px)}
+.lesson-title{font:550 clamp(1.9rem,4vw,3.1rem)/1.15 var(--serif);letter-spacing:-.035em;margin:0}
+.rail button[aria-current=page]{background:#e2eadc}
+.workbench,.guide,.study-panel,.followup,.practice{border-radius:6px}
+.study-panel,.followup,.guide{box-shadow:none}
+.notebook{margin:18px 0;padding:15px;background:#fbf7ed;border:1px solid var(--line);border-radius:6px;scroll-margin-top:150px}
+.notebook h2{font-family:var(--serif);font-size:1.3rem;margin:0}
+.notebook p{color:var(--muted);font-size:.91rem;margin:4px 0 9px}
+.snapshots{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.snapshots article{border-top:1px solid #bba771;padding-top:8px}
+.snapshots h3{font-size:.95rem;margin:0}
+.snapshots p{white-space:pre-line;overflow-wrap:anywhere}
+.notebook label{display:block;font-weight:650;font-size:.94rem}
+.notebook textarea{display:block;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:4px;font:inherit;padding:7px;margin:5px 0 9px;color:var(--ink);resize:vertical}
+.notebook-status:empty{display:none}
+.misread{margin-top:16px;border-top:1px solid var(--line);padding-top:13px}
+.misread p{margin:4px 0 8px}
+.misread-evidence{border-left:2px solid #a38b56;padding-left:9px;color:var(--muted);font-size:.85rem;white-space:pre-line}
+#route-title,#lab-title,#record-heading,#glossary-heading,#misread-title,#followup-title{scroll-margin-top:145px}
+.trace{margin:9px 0 0;border-bottom:1px solid var(--line);padding-bottom:10px}
+.trace summary{cursor:pointer;color:#315b49;font-weight:650}
+.trace p{color:var(--muted);font-size:.9rem}
+.trace-log{font-size:.86rem;color:var(--muted);margin:6px 0}
+@media(max-width:850px){.top{flex-wrap:wrap}.top-links{margin-left:0;order:3;justify-content:flex-start;width:100%}.cover-inner{grid-template-columns:1fr}.cover h1{max-width:16ch}.cover-figure{max-width:550px}}
+@media(max-width:530px){.cover-tile{padding:4px}.top-links{gap:5px 11px}.top-links a{font-size:.83rem}.snapshots{grid-template-columns:1fr}}
+.header-controls{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.theme-toggle{display:inline-flex;align-items:center;gap:6px;min-height:35px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--ink);padding:5px 9px;font-size:.88rem;white-space:nowrap}
+.theme-toggle:hover{background:var(--surface)}
+.theme-icon{font-size:1.05rem;line-height:1}
+html[data-theme=dark]{
+  color-scheme:dark;
+  --paper:#17231f;--surface:#202f29;--ink:#f0eee3;--muted:#bac9bf;--line:#41564b;
+  --forest:#10251f;--lime:#c7deb6;--hot:#f0b279;
+  --night-accent:#a8d4b7;--night-soft:#293e33;--night-gold:#b39a64;
+}
+html[data-theme=dark] :is(.cover-kicker,.cover h1 span:last-child,.outcome strong,.practice summary,.guide-steps strong,.guide-footer a,.record-list button,.term-jump,.shortcuts a,.challenge-result,.trace summary){color:var(--night-accent)}
+html[data-theme=dark] :is(.cover-lead,.snapshots article,.misread-evidence){border-color:var(--night-gold)}
+html[data-theme=dark] .cover-paper{background-image:linear-gradient(#8fb7a721 1px,transparent 1px),linear-gradient(90deg,#8fb7a721 1px,transparent 1px)}
+html[data-theme=dark] .cover-grid{border-color:#81978a}
+html[data-theme=dark] .cover-tile{border-color:#607e6d;background:#2b4639;color:#edf4eb}
+html[data-theme=dark] .cover-tile[data-tone=warm]{border-color:#bd9162;background:#71543b;color:#fff1d9}
+html[data-theme=dark] .cover-tile[data-tone=peak]{border-color:#d89478;background:#894e3f;color:#fff4e7}
+html[data-theme=dark] :is(.cover-toggle button[aria-pressed=true],.rail button[aria-current=page],.cta:hover,.control:hover,.followup .scenario){background:var(--night-soft)}
+html[data-theme=dark] :is(.cover-actions .solid,.lang button[aria-pressed=true]){background:var(--night-accent);border-color:var(--night-accent);color:#18372b}
+html[data-theme=dark] .cover-actions .solid:hover{background:#c4e3cc}
+html[data-theme=dark] .notebook{background:#252f26}
+html[data-theme=dark] :is(.inspector input,.study-panel progress){accent-color:var(--night-accent)}
+html[data-theme=dark] .beginner{background:#283d2f;border-color:#61785b}
+html[data-theme=dark] .beginner h2 span{color:#c2d8ba}
+html[data-theme=dark] .beginner button{border-color:#738f71;color:#e4f0e1}
+html[data-theme=dark] .beginner .primary{background:var(--night-accent);border-color:var(--night-accent);color:#18372b}
+html[data-theme=dark] .beginner-flow button[aria-current=step]{background:#3d5a40;box-shadow:inset 0 -2px #aed098}
+html[data-theme=dark] .tour-target{outline-color:#e1b36f}
+html[data-theme=dark] .rail .tour-flag::after{border-right-color:#e1b36f}
+html[data-theme=dark] .rail .tour-flag::before{background:#e1b36f}
+.move-lab{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.move-lab h3{margin-bottom:4px}
+.move-lab>p{margin:5px 0 9px;color:var(--muted)}
+.move-layout{display:grid;grid-template-columns:minmax(220px,1.1fr) minmax(200px,1fr);gap:12px;align-items:start;margin-top:10px}
+.move-board{padding:11px;border-radius:6px;background:var(--forest);color:#eef8ed}
+.move-board .map{grid-template-rows:repeat(2,minmax(60px,auto))}
+.move-board .tile{min-height:60px}
+.move-board .tile:disabled{cursor:default}
+.move-board .tile:disabled strong{color:inherit}
+.move-board .tile .tile-cells{font:.71rem var(--mono);min-height:.8rem;text-align:left}
+.move-board p{margin:6px 0 0;color:#d7e9db;font-size:.8rem}
+.move-results{overflow-wrap:anywhere}
+.move-results dl{margin:3px 0 8px}
+.move-results .metrics div{padding:5px 7px}
+.move-results .metrics dt{font-size:.76rem}
+.move-results p{margin:4px 0;font-size:.88rem}
+#move-title{scroll-margin-top:145px}
+.unit-summary{margin-top:26px;padding:clamp(15px,3vw,25px);border-block:1px solid var(--line);background:var(--surface)}
+.unit-summary h2{font:650 1.5rem/1.25 var(--serif);margin:0}
+.unit-summary>p{max-width:76ch;color:var(--muted);margin:7px 0 12px}
+.unit-outcomes{margin:0 0 14px;padding-left:1.4em}
+.unit-outcomes li{padding:7px 0;border-bottom:1px solid var(--line)}
+.unit-outcomes li::marker{color:var(--muted);font-family:var(--mono)}
+.unit-outcomes button{border:0;background:transparent;color:var(--ink);padding:0;margin-inline-end:7px;text-decoration:underline;text-underline-offset:3px;font-weight:700;text-align:left}
+.unit-outcomes span{color:var(--muted)}
+.unit-selfcheck{border-left:3px solid #ad925d;padding-left:11px}
+.unit-selfcheck h3{margin:0;font-size:1rem}
+.unit-selfcheck p{margin:4px 0 0}
+#unit-summary-title{scroll-margin-top:145px}
+@media(max-width:690px){.move-layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="site-head"><div class="top"><a class="brand" href="#course-home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-t="brand">EDA 拥塞实验室</span></a>
+<nav class="top-links"><a href="#route-title" data-t="route"></a><a href="#diagnosis-title" data-t="diagnosis"></a><a href="#misread-title" data-t="misread"></a><a href="#glossary-heading" data-t="glossary"></a><a href="#record-heading" data-t="record"></a></nav>
+<div class="header-controls"><button class="theme-toggle" id="theme-toggle" type="button"><span class="theme-icon" id="theme-icon" aria-hidden="true">☾</span><span id="theme-label">夜间模式</span></button><div class="lang" role="group" aria-label="Language / 语言"><button type="button" data-lang="zh" lang="zh-CN" aria-pressed="true">中文</button><button type="button" data-lang="en" lang="en" aria-pressed="false">English</button></div></div></div></header>
+<section class="cover" id="course-home" aria-labelledby="cover-title">
+<div class="cover-inner">
+<div>
+<p class="cover-kicker" data-t="coverKicker"></p>
+<h1 id="cover-title"><span data-t="coverTitle"></span><span data-t="coverAccent"></span></h1>
+<p class="cover-lead" data-t="coverLead"></p>
+<div class="cover-actions"><button class="control solid" id="cover-start" type="button" data-t="coverStart"></button><a class="control" href="#lab-title" data-t="coverLab"></a></div>
+</div>
+<figure class="cover-figure">
+<header><h2 data-t="coverFigure"></h2><div id="cover-toggle" class="cover-toggle" role="group">
+<button type="button" data-cover-placement="spread" data-t="spread"></button><button type="button" data-cover-placement="cluster" data-t="cluster"></button>
+</div></header>
+<div class="cover-paper"><div id="cover-grid" class="cover-grid"></div></div>
+<figcaption id="cover-caption" aria-live="polite"></figcaption>
+</figure>
+</div>
+<div class="cover-footer"><span data-t="coverChapters"></span><span data-t="coverMethod"></span><span data-t="coverCase"></span></div>
+</section>
+<div class="shell">
+<aside class="rail"><h2 id="route-title" data-t="route"></h2><nav id="nav" aria-labelledby="route-title"></nav><div class="shortcuts"><a href="#record-heading" data-t="record"></a><a href="#glossary-heading" data-t="glossary"></a><a href="#followup-title" data-t="followup"></a><a href="#move-title" data-t="moveLink"></a><a href="#unit-summary-title" data-t="unitSummary"></a><button class="control" id="tour-open" type="button" data-t="beginner" aria-controls="beginner" aria-expanded="false"></button></div></aside>
+<main>
+<section class="beginner" id="beginner" aria-labelledby="beginner-title" hidden>
+<div class="beginner-top"><h2 id="beginner-title"><b data-t="beginner"></b><span id="tour-count"></span></h2><button id="tour-close" class="dismiss" type="button" data-t="tourClose"></button></div>
+<p id="tour-copy" aria-live="polite"></p>
+<div class="beginner-actions"><div id="tour-steps" class="beginner-flow" role="group"></div><div class="beginner-controls"><button id="tour-prev" type="button" data-t="tourBack"></button><button class="primary" id="tour-next" type="button"></button></div></div>
+</section>
+<p class="eyebrow" id="chapter-label"></p>
+<div class="heading"><h2 class="lesson-title" id="lesson-title"></h2><a id="source" class="cta" target="_blank" rel="noopener"></a></div>
+<section class="chapter-intro" aria-labelledby="chapter-intro-heading">
+<h2 id="chapter-intro-heading" data-t="overview"></h2><p id="intro" class="intro"></p>
+<p class="outcome"><strong data-t="outcome"></strong><span id="outcome"></span></p>
+</section>
+<section class="guide" aria-labelledby="guide-heading">
+<h2 id="guide-heading" data-t="guide"></h2>
+<div class="guide-layout">
+<figure><img id="guide-image" width="900" height="365" alt=""><figcaption id="guide-caption"></figcaption></figure>
+<aside><ol class="guide-steps" id="guide-path"></ol></aside>
+</div>
+<div class="guide-footer"><a href="#lab-title" data-t="startLab"></a><button class="control" type="button" id="guide-read"></button></div>
+</section>
+<section class="workbench" aria-labelledby="lab-title">
+<div class="board">
+<div class="board-top"><h2 id="lab-title" data-t="lab"></h2><span class="board-note">tiny_cong · 12 × 8 / 4 × 2</span></div>
+<div id="layers" class="layer" role="group"></div>
+<div id="map" class="map"></div>
+<div class="board-foot"><span id="legend" class="legend"><i></i><span data-t="hot"></span></span><span data-t="geometry"></span></div>
+</div>
+<div class="inspector">
+<h2 id="tile-title"></h2>
+<dl id="readouts" class="readouts"></dl>
+<label for="placement" data-t="placement"></label><select id="placement"></select>
+<label for="cap"><span data-t="cap"></span> <output id="cap-value" for="cap"></output></label><input id="cap" type="range" min="0.5" max="10" step="0.5" value="2">
+<p class="detail" id="contributors"></p>
+</div>
+</section>
+<dl id="metrics" class="metrics"></dl>
+<details class="trace" id="trace">
+<summary data-t="traceTitle"></summary>
+<p data-t="traceBody"></p>
+<div class="challenge"><button type="button" class="control" id="trace-add" data-t="traceAdd"></button><button type="button" class="control" id="trace-reset" data-t="traceReset"></button><span id="trace-count"></span></div>
+<div id="trace-log" class="trace-log" aria-live="polite"></div>
+</details>
+<section class="notebook" aria-labelledby="diagnosis-title">
+<h2 id="diagnosis-title" data-t="diagnosis"></h2><p data-t="diagnosisBody"></p>
+<div class="challenge"><button class="control" type="button" id="snap-before" data-t="captureBefore"></button><button class="control" type="button" id="snap-after" data-t="captureAfter"></button></div>
+<div class="snapshots"><article><h3 data-t="before"></h3><p id="before-data"></p></article><article><h3 data-t="after"></h3><p id="after-data"></p></article></div>
+<p id="snap-change"></p>
+<label for="diagnosis-note" data-t="diagnosisNote"></label><textarea id="diagnosis-note" rows="3"></textarea>
+<div class="challenge"><button type="button" id="export-diagnosis" class="control" data-t="exportDiagnosis"></button><p id="diagnosis-status" class="notebook-status" role="status"></p></div>
+</section>
+<section class="practice"><h2 data-t="practice"></h2><p id="prompt"></p><details id="reveal"><summary data-t="hint"></summary><p id="answer"></p></details></section>
+<div class="actions"><button id="previous" class="control" type="button" data-t="prev"></button><button id="next" class="control" type="button" data-t="next"></button></div>
+<div class="study">
+<section class="study-panel" aria-labelledby="record-heading">
+<h2 id="record-heading" data-t="record"></h2><p id="progress-text" aria-live="polite"></p>
+<progress id="progress" max="7" value="0" aria-labelledby="progress-text"></progress>
+<ul class="record-list" id="record-list"></ul>
+<label for="notes" data-t="notes"></label>
+<textarea id="notes" rows="3"></textarea>
+<div class="actions"><button id="mark-complete" class="control" type="button"></button><button id="export" class="control" type="button" data-t="export"></button></div>
+<p id="record-note"></p>
+</section>
+<section class="study-panel" aria-labelledby="glossary-heading">
+<h2 id="glossary-heading" data-t="glossary"></h2>
+<p><label for="term-search" data-t="termSearch"></label></p>
+<input id="term-search" type="search">
+<dl class="terms" id="terms"></dl>
+</section>
+</div>
+<section class="followup" aria-labelledby="followup-title">
+<h2 id="followup-title" tabindex="-1" data-t="followup"></h2>
+<p data-t="followupIntro"></p>
+<div class="scenario">
+<h3 data-t="challengeTitle"></h3>
+<p id="constraint" data-t="challengeRule"></p>
+<label for="case-cap" data-t="caseCap"></label>
+<select id="case-cap"><option>1.5</option><option selected>2.0</option><option>3.0</option><option>5.0</option></select>
+</div>
+<div class="comparison">
+<article><h3 data-t="spread"></h3><dl id="case-spread" class="metrics"></dl></article>
+<article><h3 data-t="cluster"></h3><dl id="case-cluster" class="metrics"></dl></article>
+</div>
+<div class="challenge">
+<label for="case-pick" data-t="choose"></label>
+<select id="case-pick" aria-describedby="constraint"></select>
+<button id="check-case" class="control" type="button" data-t="check"></button>
+</div>
+<p class="challenge-result" id="case-result" aria-live="polite"></p>
+<section class="misread" aria-labelledby="misread-title">
+<h3 id="misread-title" data-t="misread"></h3><p data-t="misreadPrompt"></p>
+<p class="misread-evidence" id="misread-evidence"></p>
+<div class="challenge"><label for="misread-pick" data-t="choose"></label><select id="misread-pick"></select><button id="check-misread" type="button" class="control" data-t="check"></button></div>
+<p class="challenge-result" id="misread-result" aria-live="polite"></p>
+</section>
+<section class="move-lab" aria-labelledby="move-title">
+<h3 id="move-title" data-t="moveTitle"></h3><p data-t="moveIntro"></p>
+<div class="challenge"><label for="move-cell" data-t="moveCell"></label>
+<select id="move-cell"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select>
+<button type="button" id="move-reset" class="control" data-t="moveReset"></button></div>
+<div class="move-layout">
+<div class="move-board"><div class="board-top"><strong data-t="moveHeat"></strong><span class="board-note" data-t="moveCapacity"></span></div><div class="map" id="move-map"></div><p data-t="moveCaption"></p></div>
+<div class="move-results">
+<strong data-t="moveBaseline"></strong><dl class="metrics" id="move-before"></dl>
+<strong data-t="moveResult"></strong><dl class="metrics" id="move-after"></dl>
+<p id="move-feedback" aria-live="polite"></p><p id="move-best"></p>
+</div></div>
+</section>
+<div class="followup-path">
+<article><h3 data-t="pathOne"></h3><p data-t="pathOneBody"></p></article>
+<article><h3 data-t="pathTwo"></h3><p data-t="pathTwoBody"></p></article>
+<article><h3 data-t="pathThree"></h3><p data-t="pathThreeBody"></p></article>
+</div>
+</section>
+<section class="unit-summary" aria-labelledby="unit-summary-title">
+<h2 id="unit-summary-title" data-t="unitSummary"></h2>
+<p data-t="unitThroughline"></p>
+<h3 data-t="unitCanDo"></h3>
+<ol class="unit-outcomes" id="unit-outcomes"></ol>
+<div class="unit-selfcheck"><h3 data-t="unitCheckTitle"></h3><p data-t="unitCheck"></p></div>
+</section>
+</main>
+</div>
+<script>
+'use strict';
+const labels = {
+  zh:{brand:'EDA 拥塞实验室',route:'学习路线',chapter:'章节',source:'打开原课',lab:'GCell 实验台',hot:'橙色表示需求超过容量',geometry:'每格 3 × 4 · 坐标原点在左下',layer:'图层',ratio:'拥塞比',demand:'需求',capacity:'容量',overflow:'溢出',placement:'布局方案',spread:'分散布局',cluster:'簇状布局',cap:'每格容量',practice:'先预测，再验证',hint:'查看提示',prev:'上一章',next:'下一章',units:'单元',nets:'贡献线网',none:'无',total:'总溢出 TOF',max:'最大溢出 MOF',count:'溢出格数 CNT'},
+  en:{brand:'EDA Congestion Lab',route:'Learning path',chapter:'Chapter',source:'Open original lesson',lab:'GCell workbench',hot:'Orange marks demand above capacity',geometry:'Tile size 3 × 4 · origin at bottom left',layer:'Layer',ratio:'Congestion ratio',demand:'Demand',capacity:'Capacity',overflow:'Overflow',placement:'Placement',spread:'Spread placement',cluster:'Clustered placement',cap:'Capacity per tile',practice:'Predict, then check',hint:'Show hint',prev:'Previous chapter',next:'Next chapter',units:'Cells',nets:'Contributing nets',none:'None',total:'Total overflow · TOF',max:'Max overflow · MOF',count:'Overflowing tiles · CNT'}
+};
+const lessons = [
+  {url:'https://xingguangyaoyu.github.io/eda-congestion-lesson02/',view:'ratio',
+   zh:['GCell 网格','把芯片划成 GCell','每个网格记录落在其中的单元与估计的布线需求。先用坐标找到一个单元，再观察它所在的格子。','坐标 (6, 3) 落在哪一格？选分散布局，查看单元 F。','横向每 3 个单位一格，纵向每 4 个单位一格。F 落在 GCell (2, 0)。'],
+   en:['GCell grid','Divide the chip into GCells','Each tile tracks its cells and estimated routing demand. Start with a coordinate and find its tile.','Which tile contains (6, 3)? Select Spread placement and find cell F.','Each tile spans 3 units horizontally and 4 vertically. F is in GCell (2, 0).']},
+  {url:'https://thy031.github.io/congestion_supplynload/',view:'capacity',
+   zh:['供给与负载','什么时候会超过容量？','固定布局并调整每格容量，观察热点随着供给变化而出现或消失。','容量刚好等于需求时，这一格有溢出吗？','没有。此时拥塞比为 1，溢出量为 0。切回拥塞比或溢出图层比较。'],
+   en:['Supply and load','When does demand exceed capacity?','Keep the placement fixed and adjust capacity to see hotspots appear or disappear.','Is there overflow when capacity exactly equals demand?','No. The congestion ratio is 1 and overflow is 0. Switch to Ratio or Overflow to compare.']},
+  {url:'https://su3037.github.io/congestion-lesson04-rudy/',view:'demand',
+   zh:['RUDY 估计','把线网需求分到网格','实验台使用课程里的简化 RUDY：把每条线网的半周长线长均分给包围盒覆盖的格子，再逐格叠加。','分散布局中，线网 A–B 的半周长线长为 7，覆盖 3 格，每格分到多少？','每格分到 7 ÷ 3，约 2.33。点选下方一排的前三格，在贡献线网里找到 A–B。'],
+   en:['RUDY estimation','Distribute each net across the grid','The lab uses the course’s simplified RUDY: divide each net’s half-perimeter wirelength across the tiles covered by its bounding box, then add contributions tile by tile.','In the spread placement, A–B has half-perimeter wirelength 7 and covers 3 tiles. How much goes into each tile?','Each tile receives 7 ÷ 3, about 2.33. Select the first three tiles along the bottom row to find A–B in their contributors.']},
+  {url:'https://fanqinzeng.github.io/eda-congestion-lesson05/?lang=en',view:'demand',
+   zh:['概率路径','同一条线网可以怎样布线？','两端点之间有两条常见的 L 形候选路径。原课可操作概率路径实验，本页继续显示 RUDY 作为对照。','两条候选各有一半概率。一个格子只经过其中一条，它的期望占用是多少？','0.5。两条路径都经过的格子合计为 1。同一条路径内的转角只算一次。'],
+   en:['Probabilistic routing','How might the same net be routed?','Two common L-shaped paths connect a pair of pins. Use the original lesson to explore them. This workbench keeps RUDY visible as a reference.','The two routes are equally likely. What is the expected occupancy of a tile used by just one route?','0.5. A tile visited by both routes receives 1. Count a corner only once within each route.']},
+  {url:'https://capeur.github.io/eda-congestion-module-lab6/',view:'ratio',
+   zh:['拥塞热力图','找到最拥塞的格子','用需求除以容量。点击网格查看读数和贡献线网，再切换图层追查热点。','分散布局、容量为 2 时，哪一格最拥塞？它超过容量多少？','GCell (2, 0) 的需求约为 6.67，拥塞比约为 3.33，溢出约为 4.67。'],
+   en:['Congestion heat map','Find the most congested tile','Divide demand by capacity. Select a tile to see its readings and contributing nets, then switch layers to investigate.','In the spread placement with capacity 2, which tile is most congested, and by how much does it exceed capacity?','GCell (2, 0) has demand about 6.67, a ratio about 3.33, and overflow about 4.67.']},
+  {url:'lessons/overflow-metrics.html',view:'overflow',
+   zh:['溢出指标','用三个数比较布局','比较总溢出、最大溢出和溢出格数。把容量设为 2，再切换两种布局。','切到簇状布局后，TOF 和 MOF 都降低了吗？','TOF 从 22 降到 8，MOF 从约 4.67 升到 8。总量更少，但单点更严重。'],
+   en:['Overflow metrics','Compare placements with three metrics','Compare total overflow, maximum overflow, and overflowing tile count. Set capacity to 2, then switch placements.','Does switching to the clustered placement lower both TOF and MOF?','TOF falls from 22 to 8. MOF rises from about 4.67 to 8. The total is lower, but the worst hotspot is more severe.']},
+  {url:'https://muranfei.github.io/cell-inflation-lesson/',view:'ratio',
+   zh:['单元膨胀','把热点反馈给布局','先在簇状布局中定位热点，再进入原课调整膨胀强度，观察单元有效宽度。','如果已经增大热点内单元的有效宽度，下一步怎么判断拥塞是否改善？','应用重布局后重新估计需求，对比热点位置和 TOF、MOF、CNT。有效宽度变化本身还不能说明结果。'],
+   en:['Cell inflation','Feed hotspots back into placement','Locate the hotspot in the clustered placement, then use the original lesson to adjust inflation strength and inspect effective cell widths.','After increasing the effective widths of cells in a hotspot, how would you tell whether congestion improved?','Re-estimate demand after placement changes, then compare hotspot locations and TOF, MOF, and CNT. Width changes alone cannot establish the outcome.']}
+];
+Object.assign(labels.zh,{
+  unitSummary:'单元总结',unitThroughline:'这个单元用同一个芯片案例走完一次拥塞分析：划分网格，估计布线需求，定位热点，比较布局，再尝试改进并重新测量。',
+  unitCanDo:'学完后，你应该能独立完成这些任务',unitCheckTitle:'结课自检',
+  unitCheck:'在相同容量下选两种布局，指出最严重的格子，并用 TOF、MOF、CNT 解释各自的取舍。再提出一次布局调整，说明你会用哪些读数验证它是否奏效。',
+  unitOutcomes:[
+    '根据芯片坐标判断单元属于哪个 GCell，并解释边界上的点如何归属。',
+    '区分需求和容量，判断一个格子是有余量、满载还是超载，并算出溢出量。',
+    '画出线网包围盒、计算 HPWL，并按本课简化 RUDY 规则把需求分到覆盖的格子。',
+    '画出两条 L 形候选路径，按概率计算每格的期望占用，并解释它与 RUDY 的分布差异。',
+    '用需求 ÷ 容量计算拥塞比，在热力图上找到热点，并追溯贡献线网。',
+    '用 TOF（总溢出）、MOF（最大溢出）和 CNT（溢出格数）比较布局，解释为什么三个指标可能给出不同判断。',
+    '解释有效宽度如何把拥塞反馈给布局器，并在重布局后重新计算指标，检查热点是否减轻或转移。'
+  ],
+  moveLink:'单元移动挑战',moveTitle:'动手挑战 · 只移一个单元',moveIntro:'从簇状布局开始。先猜哪个单元值得移，再选 A–F，并点另一个网格把它移到格子中心。目标是把最大溢出从 8.00 降到 6.00 或以下。',
+  moveCell:'要移动的单元',moveReset:'清空尝试',moveHeat:'逐格溢出',moveCapacity:'每格容量固定 2.0',moveCaption:'每次都从原始布局重新移动一次。橙色格仍有溢出。',
+  moveBaseline:'原始布局',moveResult:'本次尝试',moveReady:'点一个目标网格开始。',moveHit:'达到目标。',moveMiss:'还未达到目标。',moveFrom:'移动',moveTo:'到',moveDelta:'总溢出变化',moveBest:'目前最好的 MOF',
+  lightMode:'白天模式',darkMode:'夜间模式',
+  coverKicker:'VLSI 物理设计 / 布线拥塞',coverTitle:'看一张芯片图，',coverAccent:'找出布线热点。',coverLead:'跟着同一个芯片案例，从 GCell 网格到拥塞估计，再到布局反馈。先读图做预测，再用实验台和诊断单解释结果。',
+  coverStart:'从第一课开始',coverLab:'先试实验台',coverFigure:'同一芯片，两种布局',coverChapters:'七个双语学习单元',coverMethod:'读图 → 实验 → 诊断',coverCase:'12 × 8 芯片 · 4 × 2 GCell',coverRatio:'拥塞比',coverFixed:'每格容量 2.0',
+  traceTitle:'分步叠加线网需求',traceBody:'每次加入一条线网，地图和读数会显示截至当前的 RUDY 估计。合上本面板即可恢复完整估计。',traceAdd:'加入下一条线网',traceReset:'从零开始',traceNone:'还没有线网加入。',traceLast:'最近加入',
+  diagnosis:'热点诊断单',diagnosisBody:'先选中一个格子，记录当前布局、容量和指标。改变一个条件，再记录结果，解释热点有没有改善。',
+  captureBefore:'记录变化前',captureAfter:'记录变化后',before:'变化前',after:'变化后',emptySnapshot:'还没有记录。',snapshotHint:'同一容量下对比布局，或保持布局不变对比容量，判断会更清楚。',snapshotMixed:'两次记录的布局和容量都变了。可以再做一次只改一项的对照。',snapshotPartial:'叠加演示还没有加入全部线网。完成演示或合上面板后再记录。',
+  diagnosisNote:'我的预测和解释',diagnosisExample:'例如：我预计最大溢出会下降。读数显示了什么？',exportDiagnosis:'导出诊断单',savedBefore:'已记录变化前。',savedAfter:'已记录变化后。',strongest:'最大贡献线网',peak:'最热格',delta:'变化后减变化前',
+  misread:'误判挑战 · 总量低就更容易布通吗？',misreadPrompt:'每格容量都为 2 时，从分散切到簇状布局。下列哪项有读数支持？',
+  misreadOptions:['簇状布局一定更容易布通','总溢出下降，最严重的格子反而更糟','溢出格数增加，最大溢出下降'],
+  misreadExplain:'TOF 从 22.00 降到 8.00，MOF 却从 4.67 升到 8.00，CNT 从 6 降到 1。拥塞更集中，仍需进一步验证能否布通。',
+  followup:'课后补充 · 从估计到布线',followupIntro:'学完七章后，用同一案例练习做布局决策。比较完课堂读数，再思考真实布线还需要哪些证据。',
+  challengeTitle:'综合挑战：选一个可接受的布局',challengeRule:'练习假设：要求最大溢出 MOF ≤ 5。两种布局都达标时，选总溢出 TOF 更低的；两种都不达标时，选「两种都不达标」。',
+  caseCap:'两种布局共用的每格容量',choose:'你的选择',choosePrompt:'请选择',chooseNone:'两种都不达标',check:'检查判断',caseCorrect:'判断正确。',caseRetry:'再按规则判断一次。',caseNeither:'两种布局的 MOF 都超过 5。',caseOne:'只有{placement}的 MOF 达标。',caseBoth:'两种布局的 MOF 都达标，{placement}的 TOF 更低。',
+  pathOne:'先看网格边',pathOneBody:'从格子里的热度走向格子之间的通道。尝试画一条候选路线，并标出它跨过的边。',
+  pathTwo:'再看方向和层',pathTwoBody:'思考同一位置的横向和纵向资源如何分别受限，以及阻塞为什么会改变可用容量。',
+  pathThree:'最后验证优化',pathThreeBody:'把拥塞估计和后续布线结果对照。记录热点是否转移，并检查线长、溢出和实际布线结果。',
+  beginner:'新手导航',tourClose:'收起',tourBack:'上一步',tourStart:'从第一章开始',tourNext:'下一步',tourFinish:'完成导航',tourFlag:'看这里',
+  guide:'图文导学',overview:'本章内容',outcome:'学完你能',startLab:'进入实验台',guideRead:'标记导学已读',guideUndo:'取消已读标记',read:'已读导学',previousTopic:'从哪里接上',thisTopic:'看图理解本章',nextTopic:'接下来做什么',
+  record:'学习记录',complete:'标记本章已完成',undoComplete:'取消完成标记',done:'已完成',seen:'已看导学',tried:'已做实验',opened:'已打开',unopened:'未开始',
+  notes:'本章笔记',notePlaceholder:'例如：为什么 TOF 变小，MOF 却变大？',export:'导出学习记录',
+  local:'记录和笔记保存在当前浏览器。',volatile:'当前浏览器无法保存。关闭前可导出记录。',
+  glossary:'中英术语表',termSearch:'输入中英文或缩写。留空显示本章术语。',find:'例如：布线需求、RUDY、MOF',termEmpty:'没有匹配的术语。',go:'查看章节'
+});
+Object.assign(labels.en,{
+  unitSummary:'Unit recap',unitThroughline:'Follow one chip through a full congestion analysis: build the grid, estimate routing demand, find hotspots, compare placements, then try a change and measure again.',
+  unitCanDo:'What you should be able to do on your own',unitCheckTitle:'Final self-check',
+  unitCheck:'Compare two placements at the same capacity. Locate the worst tile and use TOF, MOF, and CNT to explain the tradeoffs. Propose one placement change and identify the readings you would check to judge whether it worked.',
+  unitOutcomes:[
+    'Map a chip coordinate to its GCell and explain how a point on a boundary is assigned.',
+    'Distinguish demand from capacity, decide whether a tile has spare capacity, is full, or is overloaded, and calculate overflow.',
+    'Draw a net bounding box, calculate HPWL, and distribute demand across covered tiles using this lesson’s simplified RUDY rule.',
+    'Trace two candidate L-shaped routes, calculate expected tile occupancy from their probabilities, and explain how the result differs from RUDY.',
+    'Calculate congestion as demand divided by capacity, locate hotspots on a heat map, and trace them to contributing nets.',
+    'Compare placements using total overflow (TOF), maximum overflow (MOF), and overflowing tile count (CNT), and explain why they can point to different decisions.',
+    'Explain how effective cell widths feed congestion back to the placer. After re-placement, recompute the metrics and check whether a hotspot eased or moved.'
+  ],
+  moveLink:'One-cell challenge',moveTitle:'Hands-on challenge · Move just one cell',moveIntro:'Start from the clustered placement. Predict which cell to move, choose A–F, then click a different tile to place it at the center. Lower maximum overflow from 8.00 to 6.00 or less.',
+  moveCell:'Cell to move',moveReset:'Clear attempts',moveHeat:'Overflow by tile',moveCapacity:'Capacity fixed at 2.0 per tile',moveCaption:'Each attempt makes one move from the original placement. Orange tiles still have overflow.',
+  moveBaseline:'Original placement',moveResult:'Current attempt',moveReady:'Choose a destination tile to begin.',moveHit:'Target reached.',moveMiss:'Target not reached yet.',moveFrom:'Moved',moveTo:'to',moveDelta:'Change in total overflow',moveBest:'Best MOF so far',
+  lightMode:'Light mode',darkMode:'Dark mode',
+  coverKicker:'VLSI PHYSICAL DESIGN / ROUTING CONGESTION',coverTitle:'Read the chip.',coverAccent:'Find the bottlenecks.',coverLead:'Follow one chip from the GCell grid to congestion estimates and placement feedback. Predict from the diagram, then use the workbench and diagnosis sheet to explain the result.',
+  coverStart:'Start chapter one',coverLab:'Try the workbench',coverFigure:'One chip, two placements',coverChapters:'Seven bilingual chapters',coverMethod:'Diagram → Experiment → Diagnosis',coverCase:'12 × 8 chip · 4 × 2 GCells',coverRatio:'Congestion ratio',coverFixed:'Capacity 2.0 per tile',
+  traceTitle:'Add routing demand one net at a time',traceBody:'Each click adds a net to the RUDY estimate shown in the map and readouts. Close this panel to return to the full estimate.',traceAdd:'Add next net',traceReset:'Reset to zero',traceNone:'No nets added yet.',traceLast:'Last added',
+  diagnosis:'Hotspot diagnosis sheet',diagnosisBody:'Select a tile and capture the current placement, capacity, and readings. Change one condition, capture again, and explain what happened to the hotspot.',
+  captureBefore:'Capture before',captureAfter:'Capture after',before:'Before',after:'After',emptySnapshot:'No snapshot yet.',snapshotHint:'Change placement at fixed capacity, or change capacity at fixed placement, for a clearer comparison.',snapshotMixed:'Both placement and capacity changed. Try another comparison that changes only one.',snapshotPartial:'The trace still excludes some nets. Finish it or close the panel before capturing.',
+  diagnosisNote:'My prediction and explanation',diagnosisExample:'Example: I expected maximum overflow to go down. What did the readings show?',exportDiagnosis:'Export diagnosis sheet',savedBefore:'Before snapshot captured.',savedAfter:'After snapshot captured.',strongest:'Largest contributing net',peak:'Hottest tile',delta:'After minus before',
+  misread:'Misconception check · Does lower total mean easier routing?',misreadPrompt:'Keep capacity at 2 and switch from the spread placement to the clustered one. Which claim do the readings support?',
+  misreadOptions:['The clustered placement must be easier to route','Total overflow falls, but the worst tile gets worse','More tiles overflow and maximum overflow falls'],
+  misreadExplain:'TOF falls from 22.00 to 8.00, MOF rises from 4.67 to 8.00, and CNT falls from 6 to 1. Congestion is more concentrated. Routability still needs to be checked.',
+  followup:'Beyond the course · From estimation to routing',followupIntro:'After the seven chapters, use the same case to make a placement decision. Then consider what evidence an actual routing run would add.',
+  challengeTitle:'Challenge: choose an acceptable placement',challengeRule:'For this exercise, maximum overflow (MOF) must be at most 5. If both placements qualify, prefer the lower total overflow (TOF). If neither qualifies, select Neither qualifies.',
+  caseCap:'Capacity per tile for both placements',choose:'Your choice',choosePrompt:'Select an answer',chooseNone:'Neither qualifies',check:'Check your decision',caseCorrect:'Correct.',caseRetry:'Apply the rule once more.',caseNeither:'Both placements exceed the MOF limit of 5.',caseOne:'Only {placement} meets the MOF limit.',caseBoth:'Both meet the MOF limit. {placement} has lower TOF.',
+  pathOne:'Look at grid edges',pathOneBody:'Move from the heat inside a tile to the channels between neighboring tiles. Sketch a candidate route and mark the edges it crosses.',
+  pathTwo:'Consider direction and layers',pathTwoBody:'Ask how horizontal and vertical resources can be limited separately and how blockages reduce available capacity.',
+  pathThree:'Verify after optimization',pathThreeBody:'Compare the estimate with routing results. Check whether hotspots moved, and record wirelength, overflow, and the routing outcome.',
+  beginner:'Getting started',tourClose:'Hide',tourBack:'Back',tourStart:'Start chapter 1',tourNext:'Next step',tourFinish:'Finish tour',tourFlag:'Look here',
+  guide:'Illustrated guide',overview:'In this chapter',outcome:'You’ll be able to',startLab:'Go to the workbench',guideRead:'Mark guide as read',guideUndo:'Undo read mark',read:'Guide read',previousTopic:'What you build on',thisTopic:'Read the diagram',nextTopic:'Where to go next',
+  record:'Learning record',complete:'Mark chapter complete',undoComplete:'Undo completion',done:'Complete',seen:'Video watched',tried:'Lab explored',opened:'Opened',unopened:'Not started',
+  notes:'Chapter notes',notePlaceholder:'Example: Why did TOF fall while MOF rose?',export:'Export learning record',
+  local:'Your record and notes are saved in this browser.',volatile:'This browser cannot save. Export your record before closing.',
+  glossary:'Bilingual glossary',termSearch:'Search in either language or by abbreviation. Leave blank for this chapter’s terms.',find:'Example: routing demand, RUDY, MOF',termEmpty:'No matching terms.',go:'Go to chapter'
+});
+const illustrated = [
+  {zh:['从芯片坐标判断一个单元属于哪一格。','从二维坐标和芯片布局开始。','芯片划为 4 列 2 行。图中的 F 位于 x = 6 的边界，按本课规则归到右侧第 2 列。','在实验台找出 F，下一章为这些格子设置容量。','网格原点在左下。每格宽 3、高 4，F 的坐标是 (6, 3)。','4×2 网格，F 位于第 2 列、第 0 行的左边界。'],
+   en:['Use chip coordinates to find the GCell that contains a cell.','Start with two-dimensional coordinates and chip placement.','The chip has 4 columns and 2 rows. F lies on the x = 6 boundary and belongs to column 2 on the right under this lesson’s rule.','Find F in the workbench. In the next chapter, give the tiles routing capacity.','The origin is at bottom left. Each tile is 3 units wide and 4 high. F is at (6, 3).','A 4 by 2 grid with F on the left boundary of column 2, row 0.']},
+  {zh:['判断一个格子是有余量、满载还是超载，并计算溢出。','有了网格，便可以逐格记录布线资源。','三格容量都是 2。需求为 1 时有余量，为 2 时满载，为 3 时溢出 1。','拖动容量滑块，找出热点消失的临界值。下一章再追问需求从哪里来。','D 是需求，C 是容量，O 是溢出。三个例子的容量保持相同。','三个容量相同的网格，需求从 1 增至 3，第三格溢出 1。'],
+   en:['Tell whether a tile has spare capacity, is full, or is overloaded, and compute its overflow.','Once you have a grid, you can track routing resources tile by tile.','All three tiles have capacity 2. Demand 1 leaves room, demand 2 fills the tile, and demand 3 creates overflow of 1.','Move the capacity slider to find when a hotspot disappears. Next, ask where demand comes from.','D is demand, C is capacity, and O is overflow. Capacity stays the same in all three examples.','Three tiles with equal capacity and demands 1 through 3. The third overflows by 1.']},
+  {zh:['将一条线网的简化 RUDY 需求分到覆盖的格子。','上一章的容量描述供给，还需要一个模型估计需求。','A–B 的半周长线长是 7，在这一水平例子中覆盖 3 格，每格约分到 2.33。','点击实验台下排前三格核对 A–B 的贡献。下一章会比较按路径估计的结果。','这是简化 RUDY。先逐条分配，再把每格收到的贡献相加。','水平线网 A–B 跨过 3 格，三个格子各标注 2.33。'],
+   en:['Distribute one net’s simplified RUDY demand across the tiles it reaches.','Capacity describes supply. A model is still needed to estimate demand.','The half-perimeter wirelength of A–B is 7. It covers 3 tiles in this horizontal example and contributes about 2.33 to each.','Select the first three tiles along the bottom of the workbench to check A–B’s contribution. The next chapter estimates demand using paths.','This is simplified RUDY. Distribute each net first, then add the contributions in each tile.','Horizontal net A–B crosses 3 tiles, each marked 2.33.']},
+  {zh:['画出两条 L 形候选，并算出某格的期望占用。','RUDY 把需求分给包围盒内的格子。路径模型则看线网可能经过哪里。','蓝线和橙线各有 0.5 的概率。只被其中一条访问的格子占用是 0.5；两条都经过的端点格占用是 1。','先沿图逐格计数，再打开原课移动引脚。下一章用需求和容量读出热点。','每条路径对同一格只计一次，转角也遵守这条规则。','蓝色和橙色 L 形路径连接同一对引脚，两条路径各标出一个占用为 0.5 的格子。'],
+   en:['Draw the two L-shaped candidates and calculate the expected occupancy of a tile.','RUDY spreads demand across the bounding box. The path model asks where a net might go.','The blue and orange paths each have probability 0.5. A tile used by just one path has occupancy 0.5. An endpoint tile used by both has occupancy 1.','Count tiles on the diagram, then move a pin in the original lesson. Next, use demand and capacity to identify hotspots.','Within one path, count each tile once, including the corner.','A blue and an orange L-shaped path connect the same pins, with a tile marked 0.5 on each.']},
+  {zh:['从热力图找出热点，并用需求和容量解释读数。','前面估计了布线需求，现在把它与各格的容量比较。','图中最拥塞的格子是 (2, 0)。它的需求约为 6.67，除以容量 2，拥塞比约为 3.33。','在实验台点开该格，查看哪些线网贡献了需求。下一章用溢出指标比较整张布局。','图中显示的是分散布局的拥塞比。超过 1 的格子为暖色。','4×2 拥塞热力图，最热点 GCell (2, 0) 的拥塞比为 3.33。'],
+   en:['Find the main hotspot and explain its reading using demand and capacity.','With demand estimated, compare it against the capacity of each tile.','Tile (2, 0) is the most congested. Its demand is about 6.67 and its capacity is 2, giving a ratio of about 3.33.','Select the tile in the workbench and inspect contributing nets. Next, use overflow metrics to compare the entire placement.','The diagram shows ratios for the spread placement. Warm tiles exceed 1.','A 4 by 2 congestion heat map with the highest ratio, 3.33, at GCell (2, 0).']},
+  {zh:['用总溢出、最大溢出和溢出格数解释两种布局的取舍。','热力图告诉我们热点出现在哪里。现在比较溢出了多少。','从 A 到 B，总溢出由 22 降到 8，最大溢出却由 4.67 升到 8。总体问题缩小，但最严重的格子变得更糟。','保持容量为 2，切换布局复现读数。下一章考虑如何缓解这个单点热点。','A 是分散布局，B 是簇状布局。两次比较使用相同的容量和估计方法。','分散与簇状布局的 TOF、MOF、CNT 对照，分别为 22、4.67、6 和 8、8、1。'],
+   en:['Use total overflow, maximum overflow, and tile count to explain a placement tradeoff.','The heat map locates the hotspots. Now measure how much overflow each placement has.','From A to B, total overflow falls from 22 to 8, while maximum overflow rises from 4.67 to 8. The total falls, but the worst tile gets worse.','Keep capacity at 2 and switch placements to reproduce the readings. Next, consider how to relieve the localized hotspot.','A is the spread placement and B is the clustered placement. Capacity and demand estimation stay the same.','Spread and clustered placement metrics: 22, 4.67, 6 versus 8, 8, 1 for TOF, MOF, and CNT.']},
+  {zh:['区分设置有效宽度和执行重布局，并说明如何验证改进。','上一章的溢出指标帮助定位严重热点。','图中热点内单元的有效宽度变大，位置暂时保持原样。把这个信号交给布局器后，才可能改变单元分布。','在原课调膨胀强度，再用更新后的布局重新估计需求、比较热力图和三个指标。','示意图对比膨胀前后的有效宽度；w 是原宽度，w_eff 是布局器使用的有效宽度。','同一热点内三个单元的位置固定，右图只增大了有效宽度。'],
+   en:['Distinguish setting effective widths from changing placement, then explain how to check for improvement.','The preceding overflow metrics help locate the worst hotspots.','The effective widths increase while cell positions stay fixed in the diagram. The placer can later use this signal to spread the cells.','Adjust inflation in the original lesson. After updating placement, re-estimate demand and compare the heat map and all three metrics.','The diagram compares effective widths before and after inflation. w is original width and w_eff is the width the placer uses.','Three cells stay in the same hotspot in both panels. Only effective width changes in the right panel.']}
+];
+const glossary = [
+  ['GCell','全局布线网格单元',[0,1,4],'芯片划分出的网格单元，可汇总布线需求和容量。','A global routing tile that aggregates routing demand and capacity.'],
+  ['Cell / Pin / Net','单元 / 引脚 / 线网',[0,2,3],'单元是设计对象，引脚是连接端点，线网描述需要互连的一组端点。','A cell is a design object, a pin is a connection point, and a net groups pins that must be connected.'],
+  ['Routing demand','布线需求',[1,2,3,4],'估算每格需要使用的布线资源。数值单位取决于需求模型。','Estimated routing resources used in a tile. The units depend on the demand model.'],
+  ['Capacity','布线容量',[0,1,4],'估算每格能提供多少布线资源，应与对应的需求使用一致的单位。','Available routing resources in a tile, expressed in units compatible with demand.'],
+  ['Bounding box','包围盒',[2,3],'包含线网全部引脚的最小轴对齐矩形。','The smallest axis-aligned rectangle enclosing all pins of a net.'],
+  ['HPWL','半周长线长',[2,5],'包围盒的宽与高之和，用于估计线长。','The width plus height of a net bounding box, used as a wirelength proxy.'],
+  ['RUDY','矩形均匀布线需求估计',[2,3,4],'本课简化模型将一条线网的 HPWL 平均分到包围盒覆盖的格子。','In the simplified lesson model, a net’s HPWL is shared evenly across the tiles its bounding box covers.'],
+  ['Expected occupancy','期望占用',[3],'每条候选路径按概率给经过的格子贡献占用量，单条路径内同一格只计一次。','Each candidate path contributes its probability to every distinct tile it visits.'],
+  ['Congestion ratio','拥塞比',[1,4,5],'需求除以容量。容量为正时，结果大于 1 表示超载。','Demand divided by capacity. For positive capacity, values above 1 indicate overload.'],
+  ['Overflow','溢出',[1,4,5],'逐格取需求减容量与 0 中的较大值。','Per tile, the larger of zero and demand minus capacity.'],
+  ['TOF / MOF / CNT','总溢出 / 最大溢出 / 溢出格数',[4,5,6],'分别是逐格溢出之和、最高单格溢出、有正溢出的格子数。','The sum of tile overflows, the largest tile overflow, and the number of tiles with positive overflow.'],
+  ['Cell inflation','单元膨胀',[6],'增加热点附近单元在布局模型中的有效尺寸，再通过重布局观察拥塞变化。','Increase the effective size of cells near congestion in the placement model, then evaluate the new placement.']
+];
+const placements = {spread:{A:[1,1],B:[8,1],C:[1,5],D:[8,5],E:[5,3],F:[6,3]},cluster:{A:[3,0],B:[3,1],C:[3,2],D:[3,3],E:[5,0],F:[5,1]}};
+const nets = ['AB','CD','AC','BD','ABCD','EF'];
+const layerKeys = ['ratio','demand','capacity','overflow'];
+const $ = id => document.getElementById(id);
+const state = {lang:'zh',chapter:0,layer:'ratio',placement:'spread',cap:2,tile:2};
+let coverPlacement='spread';
+let diagnosis={before:null,after:null,note:''};
+let diagnosisStatus='';
+let traceCount=0;
+let misreadAnswer='';
+const tourText = [
+  {zh:['选起点','第一次来？从「GCell 网格」开始。先搞清楚坐标落在哪一格，后面的供给、需求和热力图都会用到这个网格。'],
+   en:['Start','New here? Start with GCell Grid. Learn how coordinates map to tiles before you use those tiles for supply, demand, and heat maps.']},
+  {zh:['读导学','先读「本章内容」和「学完你能」，再看紧接下方的示意图。试着用自己的话说出图里正在发生什么。'],
+   en:['Read','Read “In this chapter” and the learning goal, then look at the diagram below. Try describing what the diagram shows in your own words.']},
+  {zh:['动手试','在实验台点一个格子，看需求、容量和溢出。再改一个设置，比如每格容量，观察哪些读数发生了变化。'],
+   en:['Explore','Select a tile to read its demand, capacity, and overflow. Change a setting such as tile capacity and see which readings change.']},
+  {zh:['做记录','写下一条观察或一个问题。理解本章目标后，可以标记完成，再从左侧或章节底部进入下一章。'],
+   en:['Reflect','Write down one observation or question. When you can meet the chapter goal, mark it complete and move on using the chapter list or Next chapter.']}
+];
+const tour = {open:true,step:0};
+try { tour.open = localStorage.getItem('eda-beginner-tour-v1') !== 'dismissed'; } catch {}
+let records = {};
+let storageWorks = true;
+try {
+  const stored = JSON.parse(localStorage.getItem('eda-lab-draft') || '{}');
+  if (Object.hasOwn(labels, stored.lang)) state.lang = stored.lang;
+  if (Number.isInteger(stored.chapter) && lessons[stored.chapter]) state.chapter = stored.chapter;
+  if (layerKeys.includes(stored.layer)) state.layer = stored.layer;
+  if (Object.hasOwn(placements, stored.placement)) state.placement = stored.placement;
+  if (Number.isFinite(stored.cap) && stored.cap >= 0.5 && stored.cap <= 10) state.cap = stored.cap;
+  if (Number.isInteger(stored.tile) && stored.tile >= 0 && stored.tile < 8) state.tile = stored.tile;
+  const storedRecords = JSON.parse(localStorage.getItem('eda-learning-v2') || '{}');
+  if (storedRecords && typeof storedRecords==='object') records=storedRecords;
+  const storedDiagnosis=JSON.parse(localStorage.getItem('eda-diagnosis-v1') || 'null');
+  if(storedDiagnosis && typeof storedDiagnosis.note==='string') diagnosis=storedDiagnosis;
+} catch {storageWorks=false;}
+function save() { try {localStorage.setItem('eda-lab-draft', JSON.stringify(state));} catch {} }
+function recordAt(index) {
+  if (!records[index] || typeof records[index]!=='object') records[index]={};
+  return records[index];
+}
+function saveRecords() {
+  try {localStorage.setItem('eda-learning-v2',JSON.stringify(records));}
+  catch {storageWorks=false;}
+  $('record-note').textContent=labels[state.lang][storageWorks?'local':'volatile'];
+}
+function track(key) {
+  const record=recordAt(state.chapter);
+  if(record[key])return;
+  record[key]=true;
+  saveRecords();renderRecords();
+}
+const mapOrder = [4,5,6,7,0,1,2,3];
+const cols = 4;
+const cellIndex = ([x,y]) => Math.floor(x/3) + cols * Math.floor(y/4);
+const tileName = i => `GCell (${i % cols}, ${Math.floor(i / cols)})`;
+const fmt = n => n.toFixed(2);
+function compute(placement=state.placement,capacity=state.cap,netCount=nets.length,positions=placements[placement]) {
+  const pos = positions;
+  const tiles = Array.from({length:8}, () => ({demand:0, cells:[], sources:[]}));
+  for (const [name, point] of Object.entries(pos)) tiles[cellIndex(point)].cells.push(name);
+  for (const net of nets.slice(0,netCount)) {
+    const points = Array.from(net, cell => pos[cell]);
+    const x = points.map(p => p[0]), y = points.map(p => p[1]);
+    const left = Math.min(...x), right = Math.max(...x), bottom = Math.min(...y), top = Math.max(...y);
+    const xmin = Math.floor(left/3), xmax = Math.floor(right/3), ymin = Math.floor(bottom/4), ymax = Math.floor(top/4);
+    const share = (right - left + top - bottom) / ((xmax-xmin+1)*(ymax-ymin+1));
+    for (let row=ymin;row<=ymax;row++) for (let col=xmin;col<=xmax;col++) {
+      const tile = tiles[row*cols+col];
+      tile.demand += share;
+      if (share > 0) tile.sources.push([Array.from(net).join('–'),share]);
+    }
+  }
+  for (const tile of tiles) {
+    tile.capacity = capacity;
+    tile.ratio = tile.demand/capacity;
+    tile.overflow = Math.max(0,tile.demand-capacity);
+  }
+  return tiles;
+}
+function button(text, handler) {
+  const el = document.createElement('button');
+  el.type = 'button'; el.textContent = text; el.addEventListener('click', handler);
+  return el;
+}
+function pairs(node, items) {
+  node.replaceChildren(...items.map(([name,value]) => {
+    const wrapper = document.createElement('div');
+    const term = document.createElement('dt'), valueNode = document.createElement('dd');
+    term.textContent = name; valueNode.textContent = value; wrapper.append(term,valueNode);
+    return wrapper;
+  }));
+}
+const tileButtons = new Map(mapOrder.map(index => {
+  const tile = button('', () => {state.tile=index;renderLab();save();track('tried');});
+  const coord = document.createElement('small'), value = document.createElement('strong'), pins = document.createElement('span');
+  tile.className='tile'; pins.className='pins';
+  coord.textContent=`(${index%cols}, ${Math.floor(index/cols)})`;
+  tile.append(coord,value,pins); $('map').append(tile);
+  return [index, {tile,value,pins}];
+}));
+function renderLab() {
+  const t=labels[state.lang], tracing=$('trace').open;
+  const tiles=compute(state.placement,state.cap,tracing?traceCount:nets.length), selected=tiles[state.tile];
+  $('cap-value').value = fmt(state.cap);
+  $('cap').value = state.cap; $('placement').value = state.placement;
+  $('legend').hidden = state.layer === 'capacity';
+  for (const [index,{tile,value,pins}] of tileButtons) {
+    const data = tiles[index], ratio = data.ratio;
+    tile.dataset.level = state.layer === 'capacity' ? '' : ratio > 2 ? 'peak' : ratio > 1 ? 'hot' : ratio === 1 ? 'full' : ratio >= 0.6 ? 'near' : '';
+    value.textContent=fmt(data[state.layer]); pins.textContent=data.cells.join(' ');
+    tile.setAttribute('aria-pressed',String(index===state.tile));
+    tile.setAttribute('aria-label',`${tileName(index)} · ${t[state.layer]} ${value.textContent} · ${t.units} ${data.cells.join(' ') || t.none}`);
+  }
+  $('tile-title').textContent=tileName(state.tile);
+  pairs($('readouts'),layerKeys.map(key => [t[key],fmt(selected[key])]));
+  $('contributors').textContent=`${t.nets} · ${selected.sources.map(([id,v])=>`${id} (${fmt(v)})`).join(', ') || t.none}`;
+  const values = overflowStats(tiles);
+  pairs($('metrics'),[[t.total,fmt(values.total)],[t.max,fmt(values.max)],[t.count,values.count]]);
+  $('trace-count').textContent=`${traceCount} / ${nets.length}`;
+  $('trace-add').disabled=traceCount>=nets.length;
+  $('trace-reset').disabled=traceCount===0;
+  $('trace-log').textContent=traceCount===0?t.traceNone:`${t.traceLast} · ${Array.from(nets[traceCount-1]).join('–')}`;
+  renderDiagnosis();
+}
+function overflowStats(tiles) {
+  const values=tiles.map(tile=>tile.overflow);
+  return {total:values.reduce((sum,value)=>sum+value,0),max:Math.max(...values),count:values.filter(value=>value>0).length};
+}
+function hottestTile(tiles) {
+  return tiles.reduce((best,tile,i)=>tile.ratio>tiles[best].ratio?i:best,0);
+}
+function renderCover() {
+  const t=labels[state.lang], tiles=compute(coverPlacement,2), peak=hottestTile(tiles);
+  $('cover-toggle').setAttribute('aria-label',t.placement);
+  document.querySelectorAll('[data-cover-placement]').forEach(el=>{
+    el.setAttribute('aria-pressed',String(el.dataset.coverPlacement===coverPlacement));
+  });
+  const map=$('cover-grid');
+  map.setAttribute('aria-label',t.coverRatio);
+  map.replaceChildren(...mapOrder.map(i=>{
+    const info=tiles[i], el=document.createElement('div');
+    const coord=document.createElement('small'), ratio=document.createElement('strong'), cells=document.createElement('b');
+    el.className='cover-tile';el.dataset.tone=i===peak?'peak':info.ratio>1?'warm':'cool';
+    coord.textContent=`(${i % cols}, ${Math.floor(i / cols)})`;
+    ratio.textContent=fmt(info.ratio);cells.textContent=info.cells.join(' ');
+    el.append(coord,ratio,cells);return el;
+  }));
+  $('cover-caption').textContent=`${t.coverRatio} · ${t.coverFixed} · ${t.peak} ${tileName(peak)} = ${fmt(tiles[peak].ratio)}`;
+}
+function saveDiagnosis() {
+  try {localStorage.setItem('eda-diagnosis-v1',JSON.stringify(diagnosis));} catch {}
+}
+function captureDiagnosis(side) {
+  if($('trace').open && traceCount<nets.length){diagnosisStatus='snapshotPartial';renderDiagnosis();return;}
+  const tiles=compute(), tile=tiles[state.tile], peak=hottestTile(tiles);
+  const top=[...tile.sources].sort((a,b)=>b[1]-a[1])[0] ?? null;
+  diagnosis[side]={placement:state.placement,capacity:state.cap,tile:state.tile,demand:tile.demand,
+    ratio:tile.ratio,overflow:tile.overflow,peak,peakRatio:tiles[peak].ratio,top,...overflowStats(tiles)};
+  diagnosisStatus=side==='before'?'savedBefore':'savedAfter';
+  saveDiagnosis();renderDiagnosis();
+}
+function describeSnapshot(s) {
+  const t=labels[state.lang];
+  if(!s)return t.emptySnapshot;
+  const source=s.top?`${s.top[0]} (${fmt(s.top[1])})`:t.none;
+  return `${t[s.placement]} · ${t.cap} ${fmt(s.capacity)}\n${tileName(s.tile)} · ${t.demand} ${fmt(s.demand)} · ${t.ratio} ${fmt(s.ratio)} · ${t.overflow} ${fmt(s.overflow)}\n${t.strongest} ${source} · ${t.peak} ${tileName(s.peak)} (${fmt(s.peakRatio)})\nTOF ${fmt(s.total)} · MOF ${fmt(s.max)} · CNT ${s.count}`;
+}
+function describeChange() {
+  const t=labels[state.lang], {before,after}=diagnosis;
+  if(!before||!after)return t.snapshotHint;
+  if(before.placement!==after.placement && before.capacity!==after.capacity)return t.snapshotMixed;
+  const signed=delta=>`${delta>=0?'+':''}${fmt(delta)}`;
+  return `${t.delta} · TOF ${signed(after.total-before.total)} · MOF ${signed(after.max-before.max)} · CNT ${signed(after.count-before.count)}`;
+}
+function renderDiagnosis() {
+  const t=labels[state.lang];
+  $('before-data').textContent=describeSnapshot(diagnosis.before);
+  $('after-data').textContent=describeSnapshot(diagnosis.after);
+  $('snap-change').textContent=describeChange();
+  $('diagnosis-status').textContent=t[diagnosisStatus]||'';
+}
+function setChapter(index, focusTitle=true) {
+  if (!lessons[index]) return;
+  state.chapter=index; state.layer=lessons[index].view;
+  $('reveal').open=false; render();save();
+  if(focusTitle) $('lesson-title').focus();
+}
+const tourTargets = [
+  ()=>$('nav').firstElementChild,
+  ()=>$('chapter-intro-heading').parentElement,
+  ()=>$('lab-title').closest('.workbench'),
+  ()=>$('record-heading').parentElement
+];
+const tourSteps = tourText.map((_,i)=>{
+  const step=button('',()=>goTour(i));
+  $('tour-steps').append(step);
+  return step;
+});
+function renderTour() {
+  const t=labels[state.lang];
+  $('beginner').hidden=!tour.open;
+  $('tour-open').setAttribute('aria-expanded',String(tour.open));
+  document.querySelectorAll('.tour-target').forEach(el=>el.classList.remove('tour-target'));
+  document.querySelectorAll('.tour-flag').forEach(el=>el.remove());
+  if(!tour.open)return;
+  $('tour-count').textContent=`${tour.step+1} / ${tourText.length}`;
+  $('tour-copy').textContent=tourText[tour.step][state.lang][1];
+  $('tour-steps').setAttribute('aria-label',t.beginner);
+  tourSteps.forEach((step,i)=>{
+    step.textContent=tourText[i][state.lang][0];
+    if(tour.step===i)step.setAttribute('aria-current','step');
+    else step.removeAttribute('aria-current');
+  });
+  $('tour-prev').hidden=tour.step===0;
+  $('tour-next').textContent=t[tour.step===0?'tourStart':tour.step===tourText.length-1?'tourFinish':'tourNext'];
+  const target=tourTargets[tour.step]();
+  if(!target)return;
+  target.classList.add('tour-target');
+  const flag=document.createElement('span');
+  flag.className='tour-flag';flag.textContent=t.tourFlag;flag.setAttribute('aria-hidden','true');target.append(flag);
+}
+function scrollTourTarget(element) {
+  const behavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
+  element?.scrollIntoView({behavior,block:'start'});
+}
+function goTour(index) {
+  if(!tourText[index])return;
+  tour.open=true;tour.step=index;renderTour();
+  scrollTourTarget(tourTargets[index]());
+}
+function dismissTour(finished=false) {
+  tour.open=false;
+  try {localStorage.setItem('eda-beginner-tour-v1','dismissed');} catch {}
+  renderTour();
+  if(finished){
+    $('record-heading').tabIndex=-1;
+    $('record-heading').focus({preventScroll:true});
+  } else {
+    $('tour-open').focus();
+  }
+}
+function renderGuide() {
+  const t=labels[state.lang];
+  const [outcome,previous,topic,next,caption,alt]=illustrated[state.chapter][state.lang];
+  const prefix=String(state.chapter+1).padStart(2,'0');
+  const image=$('guide-image'), src=`chapter-figures/chapter-${prefix}.png`;
+  if(image.getAttribute('src')!==src) image.src=src;
+  image.alt=alt;
+  $('outcome').textContent=outcome;
+  $('guide-caption').textContent=caption;
+  $('guide-path').replaceChildren(...[[t.previousTopic,previous],[t.thisTopic,topic],[t.nextTopic,next]].map(([heading,copy])=>{
+    const item=document.createElement('li');
+    const label=document.createElement('strong'), text=document.createElement('p');
+    label.textContent=heading; text.textContent=copy;
+    item.append(label,text);
+    return item;
+  }));
+}
+function recordStatus(record={}, t=labels[state.lang]) {
+  const items = [];
+  if (record.read) items.push(t.read);
+  else if (record.video) items.push(t.seen);
+  if (record.tried) items.push(t.tried);
+  if (record.done) items.push(t.done);
+  return items.length ? items.join(' · ') : record.opened ? t.opened : t.unopened;
+}
+function renderRecords() {
+  const t=labels[state.lang], current=recordAt(state.chapter);
+  const completed=lessons.filter((_,index)=>records[index]?.done).length;
+  $('progress').value=completed;
+  $('progress-text').textContent=state.lang==='zh' ? `已完成 ${completed} / 7 章` : `${completed} of 7 chapters complete`;
+  $('record-list').replaceChildren(...lessons.map((lesson,index)=>{
+    const li=document.createElement('li'), status=document.createElement('span');
+    status.textContent=recordStatus(records[index],t);
+    li.append(button(lesson[state.lang][0],()=>setChapter(index)),status);
+    return li;
+  }));
+  $('mark-complete').textContent=current.done?t.undoComplete:t.complete;
+  $('mark-complete').setAttribute('aria-pressed',String(Boolean(current.done)));
+  $('guide-read').textContent=current.read?t.guideUndo:t.guideRead;
+  $('guide-read').setAttribute('aria-pressed',String(Boolean(current.read)));
+  $('record-note').textContent=t[storageWorks?'local':'volatile'];
+}
+function renderGlossary() {
+  const t=labels[state.lang], q=$('term-search').value.trim().toLowerCase();
+  const entries=glossary.filter(term=>q ? [term[0],term[1],term[3],term[4]].some(value=>value.toLowerCase().includes(q)) : term[2].includes(state.chapter));
+  if (!entries.length) {
+    const empty=document.createElement('dd');empty.textContent=t.termEmpty;
+    $('terms').replaceChildren(empty);return;
+  }
+  $('terms').replaceChildren(...entries.map(([en,zh,chapters,zhDesc,enDesc])=>{
+    const wrapper=document.createElement('div'), title=document.createElement('dt'), desc=document.createElement('dd');
+    title.textContent=state.lang==='zh' ? `${zh} · ${en}` : `${en} · ${zh}`;
+    desc.textContent=state.lang==='zh'?zhDesc:enDesc;
+    wrapper.append(title,desc);
+    if (!chapters.includes(state.chapter)) {
+      const target=chapters[0], jump=button(`${t.go} · ${lessons[target][state.lang][0]}`,()=>setChapter(target));
+      const action=document.createElement('dd');jump.className='term-jump';action.append(jump);wrapper.append(action);
+    }
+    return wrapper;
+  }));
+}
+const comparisonPlacements=['spread','cluster'];
+let caseAnswer='';
+function readComparison() {
+  const capacity=Number($('case-cap').value);
+  return comparisonPlacements.map(placement=>({placement,...overflowStats(compute(placement,capacity))}));
+}
+function renderComparison() {
+  const t=labels[state.lang], stats=readComparison();
+  for (const item of stats) pairs($(`case-${item.placement}`),[[t.total,fmt(item.total)],[t.max,fmt(item.max)],[t.count,item.count]]);
+  const pick=$('case-pick');
+  const current=pick.value;
+  pick.replaceChildren(new Option(t.choosePrompt,''),...comparisonPlacements.map(key=>new Option(t[key],key)),new Option(t.chooseNone,'none'));
+  pick.value=current;
+  $('check-case').disabled=!pick.value;
+  if(!caseAnswer){$('case-result').textContent='';return;}
+  const eligible=stats.filter(item=>item.max<=5).sort((a,b)=>a.total-b.total);
+  const winner=eligible[0]?.placement ?? 'none';
+  const ruleText=eligible.length===0?t.caseNeither:t[eligible.length===1?'caseOne':'caseBoth'].replace('{placement}',t[winner]);
+  $('case-result').textContent=`${caseAnswer===winner?t.caseCorrect:t.caseRetry} ${ruleText}`;
+}
+function renderMisread() {
+  const t=labels[state.lang], select=$('misread-pick'), selected=select.value;
+  $('misread-evidence').textContent=comparisonPlacements.map(key=>{
+    const data=overflowStats(compute(key,2));
+    return `${t[key]} · TOF ${fmt(data.total)} · MOF ${fmt(data.max)} · CNT ${data.count}`;
+  }).join('\n');
+  select.replaceChildren(new Option(t.choosePrompt,''),...t.misreadOptions.map((option,i)=>new Option(option,String(i))));
+  select.value=selected;
+  $('check-misread').disabled=!select.value;
+  $('misread-result').textContent=misreadAnswer===''?'':`${misreadAnswer==='1'?t.caseCorrect:t.caseRetry} ${t.misreadExplain}`;
+}
+const moveOrigin=placements.cluster;
+const moveCapacity=2;
+const moveTiles=compute('cluster',moveCapacity);
+const moveBase=overflowStats(moveTiles);
+const moveTargetMax=6;
+let moveAttempt=null;
+let moveBest=null;
+const moveButtons=mapOrder.map(i=>{
+  const target=button('',()=>attemptMove(i));
+  const coord=document.createElement('small'), value=document.createElement('strong'), cells=document.createElement('span');
+  target.className='tile';cells.className='tile-cells';
+  coord.textContent=`(${i%cols}, ${Math.floor(i/cols)})`;
+  target.append(coord,value,cells);
+  $('move-map').append(target);
+  return {i,target,value,cells};
+});
+function attemptMove(i) {
+  const name=$('move-cell').value;
+  if(i===cellIndex(moveOrigin[name]))return;
+  const center=[(i%cols+.5)*3,(Math.floor(i/cols)+.5)*4];
+  const tiles=compute('cluster',moveCapacity,nets.length,{...moveOrigin,[name]:center});
+  const stats=overflowStats(tiles);
+  moveAttempt={name,i,tiles,stats};
+  if(!moveBest || stats.max<moveBest.stats.max || (stats.max===moveBest.stats.max && stats.total<moveBest.stats.total))moveBest=moveAttempt;
+  renderMoveLab();
+}
+function renderMoveLab() {
+  const t=labels[state.lang], tiles=moveAttempt?.tiles ?? moveTiles;
+  const source=cellIndex(moveOrigin[$('move-cell').value]);
+  for(const {i,target,value,cells} of moveButtons){
+    const item=tiles[i];
+    target.disabled=i===source;
+    target.dataset.level=item.overflow>0?'hot':'';
+    target.setAttribute('aria-pressed',String(moveAttempt?.i===i));
+    target.setAttribute('aria-label',`${tileName(i)} · ${t.overflow} ${fmt(item.overflow)} · ${t.units} ${item.cells.join(' ') || t.none}`);
+    value.textContent=fmt(item.overflow);
+    cells.textContent=item.cells.join(' ');
+  }
+  const summary=stats=>[[t.total,stats?fmt(stats.total):'—'],[t.max,stats?fmt(stats.max):'—'],[t.count,stats?stats.count:'—']];
+  pairs($('move-before'),summary(moveBase));
+  pairs($('move-after'),summary(moveAttempt?.stats));
+  if(!moveAttempt) $('move-feedback').textContent=t.moveReady;
+  else {
+    const {name,i,stats}=moveAttempt;
+    const delta=stats.total-moveBase.total;
+    const sign=delta>0?'+':'';
+    $('move-feedback').textContent=`${stats.max<=moveTargetMax?t.moveHit:t.moveMiss} ${t.moveFrom} ${name} ${t.moveTo} ${tileName(i)} · ${t.moveDelta} ${sign}${fmt(delta)}`;
+  }
+  $('move-best').textContent=moveBest?`${t.moveBest} · ${fmt(moveBest.stats.max)} · ${moveBest.name} → ${tileName(moveBest.i)}`:'';
+}
+$('lesson-title').tabIndex=-1;
+function renderThemeToggle() {
+  const dark=document.documentElement.dataset.theme==='dark';
+  $('theme-icon').textContent=dark?'☀':'☾';
+  $('theme-label').textContent=labels[state.lang][dark?'lightMode':'darkMode'];
+}
+function renderUnitSummary() {
+  const t=labels[state.lang];
+  $('unit-outcomes').replaceChildren(...t.unitOutcomes.map((outcome,i)=>{
+    const item=document.createElement('li'), detail=document.createElement('span');
+    const chapter=button(lessons[i][state.lang][0],()=>setChapter(i));
+    detail.textContent=outcome;
+    item.append(chapter,detail);
+    return item;
+  }));
+}
+function render() {
+  const t=labels[state.lang], lesson=lessons[state.chapter], [,title,intro,prompt,answer]=lesson[state.lang];
+  document.documentElement.lang=state.lang==='zh'?'zh-CN':'en'; document.title=t.brand;
+  document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=t[el.dataset.t];});
+  document.querySelectorAll('[data-lang]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.lang===state.lang)));
+  renderThemeToggle();
+  $('nav').replaceChildren(...lessons.map((entry,index)=>{
+    const link=button(entry[state.lang][0],()=>{
+      const followingTour=tour.open && tour.step===0 && index===0;
+      setChapter(index,!followingTour);
+      if(followingTour){
+        goTour(1);
+        $('tour-next').focus({preventScroll:true});
+      }
+    });
+    const num=document.createElement('span'); num.className='num'; num.textContent=String(index+1).padStart(2,'0'); link.prepend(num);
+    if(index===state.chapter)link.setAttribute('aria-current','page');
+    return link;
+  }));
+  $('chapter-label').textContent=`${t.chapter} ${String(state.chapter+1).padStart(2,'0')} / 07`;
+  $('lesson-title').textContent=title; $('intro').textContent=intro;
+  $('source').href=state.chapter===3 ? lesson.url.replace('lang=en', `lang=${state.lang}`) : lesson.url;
+  $('source').textContent=t.source;
+  $('prompt').textContent=prompt; $('answer').textContent=answer;
+  $('previous').disabled=state.chapter===0;
+  $('next').textContent=state.chapter===lessons.length-1?t.followup:t.next;
+  $('layers').setAttribute('aria-label',t.layer);
+  $('layers').replaceChildren(...layerKeys.map(key=>{
+    const el=button(t[key],()=>{
+      state.layer=key;
+      for(const candidate of $('layers').children)candidate.setAttribute('aria-pressed',String(candidate===el));
+      renderLab();save();track('tried');
+    });
+    el.setAttribute('aria-pressed',String(key===state.layer)); return el;
+  }));
+  $('placement').replaceChildren(...Object.keys(placements).map(key=>new Option(t[key],key)));
+  $('notes').placeholder=t.notePlaceholder;
+  $('notes').value=recordAt(state.chapter).notes || '';
+  $('term-search').placeholder=t.find;
+  recordAt(state.chapter).opened=true;
+  $('diagnosis-note').placeholder=t.diagnosisExample;
+  $('diagnosis-note').value=diagnosis.note;
+  saveRecords();renderCover();renderGuide();renderLab();renderRecords();renderGlossary();renderTour();renderComparison();renderMisread();renderMoveLab();renderUnitSummary();
+}
+document.querySelectorAll('[data-lang]').forEach(el=>el.addEventListener('click',()=>{state.lang=el.dataset.lang;render();save();}));
+$('theme-toggle').addEventListener('click',()=>{
+  const root=document.documentElement;
+  root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+  try {localStorage.setItem('eda-color-theme',root.dataset.theme);} catch {}
+  renderThemeToggle();
+});
+$('placement').addEventListener('change',event=>{state.placement=event.target.value;renderLab();save();track('tried');});
+$('cap').addEventListener('input',event=>{state.cap=Number(event.target.value);renderLab();save();track('tried');});
+$('previous').addEventListener('click',()=>setChapter(state.chapter-1));
+$('cover-start').addEventListener('click',()=>{
+  const followingTour=tour.open && tour.step===0;
+  setChapter(0,false);
+  if(followingTour)goTour(1);
+  else scrollTourTarget($('lesson-title'));
+  $('lesson-title').focus({preventScroll:true});
+});
+document.querySelectorAll('[data-cover-placement]').forEach(el=>{
+  el.addEventListener('click',()=>{coverPlacement=el.dataset.coverPlacement;renderCover();});
+});
+$('next').addEventListener('click',()=>{
+  if(state.chapter<lessons.length-1){setChapter(state.chapter+1);return;}
+  const target=$('followup-title');
+  scrollTourTarget(target);
+  target.focus({preventScroll:true});
+});
+$('case-cap').addEventListener('change',()=>{
+  caseAnswer=''; $('case-pick').value=''; renderComparison();
+});
+$('case-pick').addEventListener('change',()=>{
+  caseAnswer=''; $('case-result').textContent=''; $('check-case').disabled=!$('case-pick').value;
+});
+$('check-case').addEventListener('click',()=>{
+  caseAnswer=$('case-pick').value; renderComparison();
+});
+$('misread-pick').addEventListener('change',()=>{misreadAnswer='';renderMisread();});
+$('check-misread').addEventListener('click',()=>{misreadAnswer=$('misread-pick').value;renderMisread();});
+$('move-cell').addEventListener('change',renderMoveLab);
+$('move-reset').addEventListener('click',()=>{moveAttempt=null;moveBest=null;renderMoveLab();});
+$('trace').addEventListener('toggle',()=>{
+  if($('trace').open) {
+    traceCount=0;
+    state.layer='demand';
+    render();
+  } else renderLab();
+});
+$('trace-add').addEventListener('click',()=>{
+  traceCount=Math.min(traceCount+1,nets.length);renderLab();track('tried');
+});
+$('trace-reset').addEventListener('click',()=>{traceCount=0;renderLab();});
+$('snap-before').addEventListener('click',()=>captureDiagnosis('before'));
+$('snap-after').addEventListener('click',()=>captureDiagnosis('after'));
+$('diagnosis-note').addEventListener('input',event=>{diagnosis.note=event.target.value;saveDiagnosis();});
+$('export-diagnosis').addEventListener('click',()=>{
+  const t=labels[state.lang];
+  const body=[t.diagnosis,`${t.before}\n${describeSnapshot(diagnosis.before)}`,`${t.after}\n${describeSnapshot(diagnosis.after)}`,describeChange(),`${t.diagnosisNote}\n${diagnosis.note}`].join('\n\n');
+  downloadText('eda-hotspot-diagnosis.txt',body);
+});
+$('guide-read').addEventListener('click',()=>{
+  const record=recordAt(state.chapter);record.read=!record.read;saveRecords();renderRecords();
+});
+$('mark-complete').addEventListener('click',()=>{
+  const record=recordAt(state.chapter);record.done=!record.done;saveRecords();renderRecords();
+});
+$('notes').addEventListener('input',event=>{recordAt(state.chapter).notes=event.target.value;saveRecords();});
+$('term-search').addEventListener('input',renderGlossary);
+$('tour-open').addEventListener('click',()=>{
+  tour.open=true;tour.step=0;renderTour();
+  scrollTourTarget($('beginner'));
+  $('tour-next').focus({preventScroll:true});
+});
+$('tour-close').addEventListener('click',()=>dismissTour());
+$('tour-prev').addEventListener('click',()=>{
+  goTour(tour.step-1);
+  if(tour.step===0)$('tour-next').focus({preventScroll:true});
+});
+$('tour-next').addEventListener('click',()=>{
+  if(tour.step===tourText.length-1){dismissTour(true);return;}
+  if(tour.step===0)setChapter(0,false);
+  goTour(tour.step+1);
+});
+$('beginner').addEventListener('keydown',event=>{
+  if(event.key==='Escape'){event.preventDefault();dismissTour();}
+});
+function downloadText(filename,text) {
+  const url=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/plain;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download=filename;
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$('export').addEventListener('click',()=>{
+  const t=labels[state.lang];
+  const body=lessons.map((lesson,index)=>{
+    const record=records[index]||{};
+    return `${index+1}. ${lesson[state.lang][0]} · ${recordStatus(record,t)}\n${record.notes||''}`;
+  }).join('\n\n');
+  downloadText('eda-learning-record.txt',t.record+'\n\n'+body);
+});
+render();
+</script>
+</body>
+</html>
